@@ -623,14 +623,122 @@ local C_TRACK   = {0.12, 0.12, 0.12}
     optionsPanel = panel
 end
 
+------------------------------------------------------------
+-- WoW Forever: point players at FarmMode Forever, once
+------------------------------------------------------------
+-- FarmMode Forever only runs on WoW Forever, so no other client sees this.
+-- Shown once per account, until it is closed; never when FarmMode Forever is
+-- already installed. "/farm forever" opens it again.
+
+local FOREVER_URL = "https://www.curseforge.com/wow/addons/farmmode-forever"
+local interfaceVersion = select(4, GetBuildInfo())
+local isForever = interfaceVersion >= 16000 and interfaceVersion < 17000
+local notice
+
+local function Solid(parent, layer, r, g, b, a)
+    local t = parent:CreateTexture(nil, layer)
+    t:SetColorTexture(r, g, b, a or 1)
+    return t
+end
+
+local function ShowForeverNotice()
+    if notice then
+        notice:Show()
+        return
+    end
+
+    notice = CreateFrame("Frame", "FarmModeForeverNotice", UIParent)
+    notice:SetSize(430, 172)
+    notice:SetPoint("CENTER", 0, 160)
+    notice:SetFrameStrata("DIALOG")
+    notice:EnableMouse(true)
+    Solid(notice, "BACKGROUND", 0, 0, 0):SetAllPoints()
+    local bg = Solid(notice, "BORDER", 0.08, 0.08, 0.08)
+    bg:SetPoint("TOPLEFT", 1, -1)
+    bg:SetPoint("BOTTOMRIGHT", -1, 1)
+    tinsert(UISpecialFrames, "FarmModeForeverNotice")  -- Esc closes it
+
+    local title = notice:CreateFontString(nil, "OVERLAY")
+    title:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+    title:SetTextColor(0, 0.7, 1)
+    title:SetPoint("TOPLEFT", 16, -14)
+    title:SetText("FarmMode has a new version for WoW Forever")
+
+    local text = notice:CreateFontString(nil, "OVERLAY")
+    text:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+    text:SetTextColor(0.9, 0.9, 0.9)
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
+    text:SetWidth(398)
+    text:SetJustifyH("LEFT")
+    text:SetText("FarmMode Forever shows more ground, comes in round or square, and handles combat. "
+        .. "Install it, then turn this one off: both use /farm.")
+
+    -- Addons can't open a browser, so the link is there to copy
+    local link = CreateFrame("EditBox", nil, notice)
+    link:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
+    link:SetSize(398, 24)
+    link:SetFont("Fonts\\FRIZQT__.TTF", 11, "")
+    link:SetTextColor(0, 0.7, 1)
+    link:SetTextInsets(8, 8, 0, 0)
+    link:SetAutoFocus(false)  -- never take the keyboard from someone playing
+    Solid(link, "BACKGROUND", 0.15, 0.15, 0.15):SetAllPoints()
+    link:SetText(FOREVER_URL)
+    link:SetCursorPosition(0)
+    link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    link:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then
+            self:SetText(FOREVER_URL)
+            self:HighlightText()
+        end
+    end)
+    link:SetScript("OnEscapePressed", function() notice:Hide() end)
+    link:SetScript("OnEnterPressed", function() notice:Hide() end)
+
+    local hint = notice:CreateFontString(nil, "OVERLAY")
+    hint:SetFont("Fonts\\FRIZQT__.TTF", 10, "")
+    hint:SetTextColor(0.5, 0.5, 0.5)
+    hint:SetPoint("BOTTOMLEFT", 16, 18)
+    hint:SetText("Click the link, then Ctrl+C. This is shown once.")
+
+    local close = CreateFrame("Button", nil, notice)
+    close:SetSize(80, 22)
+    close:SetPoint("BOTTOMRIGHT", -16, 12)
+    Solid(close, "BACKGROUND", 0.15, 0.15, 0.15):SetAllPoints()
+    local label = close:CreateFontString(nil, "OVERLAY")
+    label:SetFont("Fonts\\FRIZQT__.TTF", 11, "")
+    label:SetPoint("CENTER")
+    label:SetText("Close")
+    close:SetScript("OnClick", function() notice:Hide() end)
+
+    notice:SetScript("OnHide", function(self)
+        -- Hiding the whole interface (Alt+Z) also lands here, but leaves the
+        -- notice itself shown: that doesn't count as closing it.
+        if not self:IsShown() then
+            db.foreverNoticeSeen = true
+        end
+    end)
+end
+
+local function MaybeShowForeverNotice()
+    if isForever and not db.foreverNoticeSeen and not C_AddOns.DoesAddOnExist("FarmModeForever") then
+        ShowForeverNotice()
+    end
+end
+
 -- Event handler
 frame:SetScript("OnEvent", function(self, event, arg1)
+    if event == "PLAYER_LOGIN" then
+        self:UnregisterEvent("PLAYER_LOGIN")
+        C_Timer.After(5, MaybeShowForeverNotice)  -- after the login clutter
+        return
+    end
     if event == "ADDON_LOADED" and arg1 == addonName then
         InitDB()
         local GetMeta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
         addonVersion = GetMeta(addonName, "Version") or "?"
         CreateOptions()
         self:UnregisterEvent("ADDON_LOADED")
+        if isForever then self:RegisterEvent("PLAYER_LOGIN") end
     end
 end)
 
@@ -645,6 +753,10 @@ SlashCmdList["FARMMODE"] = function(msg)
             InterfaceOptionsFrame_OpenToCategory(optionsPanel)
             InterfaceOptionsFrame_OpenToCategory(optionsPanel)
         end
+        return
+    end
+    if isForever and msg == "forever" then
+        ShowForeverNotice()
         return
     end
     FarmMode_Toggle()

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.5
+- **Playing WoW Forever? Get [FarmMode Forever](https://www.curseforge.com/wow/addons/farmmode-forever) instead.** It is a full rewrite for WoW Forever: a map that shows more ground, round or square, with combat handling. On WoW Forever this version says so once, with the link to copy (`/farm forever` shows it again). Nothing changes on Retail, TBC Anniversary or Classic Era
+- Updated for the current Retail client, so the addon no longer shows as out of date
+
 ## v1.4.4
 - Now supports WoW Forever
 - Turning farm mode off now puts the minimap back at its own scale and opacity, not at 100%, so it no longer undoes SexyMap's or ElvUI's minimap size
