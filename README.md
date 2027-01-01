@@ -1,5 +1,12 @@
 # FarmMode
 
+> [!IMPORTANT]
+> **Playing WoW Forever? Get [FarmMode Forever](https://www.curseforge.com/wow/addons/farmmode-forever) instead**
+> (also on [Wago](https://addons.wago.io/addons/56nbM569) and [GitHub](https://github.com/paradosi/FarmMode-Forever)).
+> It's a full rewrite with a bigger map that shows more ground, round or square shapes, combat handling, coordinates,
+> and herb/ore tracking that switches by itself. This version is for Retail, TBC Anniversary and Classic Era, and no
+> longer gets new features.
+
 <img src="https://raw.githubusercontent.com/paradosi/FarmMode/main/media/art/farm_mode_warcraft_400.png" width="200" alt="FarmMode">
 
 A lightweight WoW addon that centers and enlarges the minimap for easier gathering routes.
